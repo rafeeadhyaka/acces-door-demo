@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin Dashboard - Smart Access Control</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #020617;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --border: #1f2937;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      background:radial-gradient(circle at top,#1f2937 0,#020617 55%);
+      color:var(--text);
+      min-height:100vh;
+    }
+    .layout{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
+    .sidebar{
+      background:rgba(15,23,42,.98);
+      border-right:1px solid var(--border);
+      padding:20px 18px;
+      display:flex;
+      flex-direction:column;
+      gap:24px;
+    }
+    .brand{display:flex;align-items:center;gap:10px}
+    .brand-logo{
+      width:32px;height:32px;border-radius:999px;
+      background:radial-gradient(circle at 30% 20%,#38bdf8,#1d4ed8);
+      display:flex;align-items:center;justify-content:center;
+      font-size:18px;font-weight:800;color:#eff6ff;
+    }
+    .brand-text{display:flex;flex-direction:column}
+    .brand-title{font-size:.98rem;font-weight:700;letter-spacing:.03em}
+    .brand-sub{font-size:.78rem;color:var(--muted)}
+    .nav{display:flex;flex-direction:column;gap:6px}
+    .nav-btn{
+      border-radius:999px;border:none;padding:9px 12px;font-size:.9rem;
+      background:transparent;color:var(--muted);
+      display:flex;align-items:center;gap:8px;
+      cursor:pointer;transition:background .15s,color .15s,transform .06s;
+    }
+    .nav-btn span.icon{width:18px;text-align:center;opacity:.9}
+    .nav-btn.active{background:var(--accent-soft);color:var(--text)}
+    .nav-btn:hover{background:rgba(55,65,81,.7);transform:translateY(1px)}
+    .sidebar-footer{margin-top:auto;font-size:.77rem;color:var(--muted);opacity:.8}
+    .badge-dot{width:7px;height:7px;border-radius:999px;background:var(--success)}
+    .content{padding:18px 22px 26px;display:flex;flex-direction:column;gap:16px}
+    .content-header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+    .title-block h1{font-size:1.15rem;margin:0 0 2px}
+    .title-block p{margin:0;font-size:.85rem;color:var(--muted)}
+    .pill{border-radius:999px;padding:5px 10px;font-size:.76rem;border:1px solid rgba(148,163,184,.4);color:var(--muted)}
+    .pill strong{color:#e5e7eb}
+    .grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.2fr);gap:16px}
+    @media(max-width:900px){
+      .layout{grid-template-columns:1fr}
+      .sidebar{flex-direction:row;align-items:center;padding-bottom:10px}
+      .nav{flex-direction:row;flex-wrap:wrap}
+      .content{padding-top:10px}
+      .grid{grid-template-columns:1fr}
+    }
+    .card{
+      background:radial-gradient(circle at top left,rgba(37,99,235,.18) 0,var(--card) 55%);
+      border-radius:var(--radius-lg);
+      border:1px solid rgba(148,163,184,.18);
+      padding:14px 16px 16px;
+    }
+    .card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
+    .card-title{font-size:.95rem;font-weight:600}
+    .card-sub{font-size:.78rem;color:var(--muted)}
+    .btn{
+      border-radius:999px;padding:7px 12px;border:none;cursor:pointer;
+      font-size:.8rem;font-weight:600;display:inline-flex;align-items:center;gap:6px;
+      transition:background .15s,transform .06s,box-shadow .15s,opacity .2s;
+    }
+    .btn.primary{background:var(--accent);color:#fff;box-shadow:0 2px 10px rgba(37,99,235,.45)}
+    .btn.secondary{background:rgba(31,41,55,.8);color:var(--text)}
+    .btn.ghost{background:transparent;border:1px solid rgba(75,85,99,.8);color:var(--muted)}
+    .btn.small{padding:5px 9px;font-size:.75rem}
+    .btn:active{transform:translateY(1px);box-shadow:none}
+    table{width:100%;border-collapse:collapse;font-size:.8rem}
+    th,td{padding:6px 4px;text-align:left;border-bottom:1px solid rgba(31,41,55,.9)}
+    th{font-weight:500;color:var(--muted);font-size:.78rem}
+    tbody tr:hover{background:rgba(15,23,42,.8)}
+    .status-pill{border-radius:999px;padding:3px 8px;font-size:.7rem}
+    .status-ok{background:rgba(34,197,94,.16);color:var(--success)}
+    .status-denied{background:rgba(248,113,113,.16);color:var(--danger)}
+    .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin-top:6px;margin-bottom:10px}
+    .form-group{display:flex;flex-direction:column;gap:4px}
+    label{font-size:.78rem;color:var(--muted)}
+    input[type="text"],input[type="time"],select{
+      border-radius:999px;border:1px solid rgba(75,85,99,.9);
+      background:rgba(15,23,42,.96);padding:7px 10px;color:var(--text);
+      font-size:.8rem;outline:none;
+    }
+    input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 1px rgba(37,99,235,.45)}
+    .helper{font-size:.72rem;color:var(--muted)}
+    video,canvas,img{width:100%;border-radius:var(--radius-md);background:#000}
+    .camera-wrapper{margin-top:6px;display:flex;flex-direction:column;gap:6px}
+    .camera-controls{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
+    .section{display:none}
+    .section.active{display:block}
+    .filter-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}
+    .filter-row input[type="date"]{
+      border-radius:999px;border:1px solid rgba(75,85,99,.9);
+      background:rgba(15,23,42,.96);padding:6px 8px;color:var(--text);
+      font-size:.76rem;outline:none;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">AC</div>
+        <div class="brand-text">
+          <span class="brand-title">AccessControl</span>
+          <span class="brand-sub">Admin Dashboard</span>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-btn active" data-section="rules">
+          <span class="icon">📅</span> Door Access Rules
+        </button>
+        <button class="nav-btn" data-section="enroll">
+          <span class="icon">🧑‍💻</span> Enroll User
+        </button>
+        <button class="nav-btn" data-section="history">
+          <span class="icon">📜</span> Access History
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+          <span class="badge-dot"></span>
+          <span>Demo only (no backend).</span>
+        </div>
+        <div>All data hanya disimpan di memori browser.</div>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="content">
+      <header class="content-header">
+        <div class="title-block">
+          <h1 id="page-title">Door Access Rules</h1>
+          <p id="page-subtitle">Atur siapa boleh membuka pintu apa, dan pada jam berapa.</p>
+        </div>
+        <div class="pill">Admin: <strong>demo@campus.ac.id</strong></div>
+      </header>
+
+      <!-- SECTION: ACCESS RULES -->
+      <section id="section-rules" class="section active">
+        <div class="grid">
+          <!-- Daftar aturan -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Access Rule List</div>
+                <div class="card-sub">Ringkasan aturan akses berdasarkan user, pintu, dan waktu.</div>
+              </div>
+              <button class="btn ghost small" id="clearRulesBtn">Clear All</button>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>ID</th>
+                  <th>Door</th>
+                  <th>Days</th>
+                  <th>Time</th>
+                  <th>Note</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="rules-table-body">
+                <!-- filled by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Form buat aturan baru -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Create / Edit Access Rule</div>
+                <div class="card-sub">Tentukkan siapa, pintu mana, dan jam berapa boleh akses.</div>
+              </div>
+            </div>
+            <form id="rule-form">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="rule-name">Name</label>
+                  <input id="rule-name" type="text" placeholder="Contoh: Budi" required />
+                </div>
+                <div class="form-group">
+                  <label for="rule-userid">User ID (NIM/NIP)</label>
+                  <input id="rule-userid" type="text" placeholder="231xxxxx" required />
+                </div>
+                <div class="form-group">
+                  <label for="rule-door">Door</label>
+                  <select id="rule-door" required></select>
+                </div>
+                <div class="form-group">
+                  <label for="rule-days">Days</label>
+                  <select id="rule-days">
+                    <option value="Everyday">Everyday</option>
+                    <option value="Weekdays (Mon–Fri)">Weekdays (Mon–Fri)</option>
+                    <option value="Weekend (Sat–Sun)">Weekend (Sat–Sun)</option>
+                    <option value="Custom">Custom</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="rule-days-custom">Days (Custom)</label>
+                  <input id="rule-days-custom" type="text" placeholder="Contoh: Mon, Wed, Fri" />
+                </div>
+                <div class="form-group">
+                  <label>Time Window</label>
+                  <div style="display:flex;gap:6px;">
+                    <input id="rule-start" type="time" value="08:00" />
+                    <input id="rule-end" type="time" value="17:00" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="rule-note">Note</label>
+                  <input id="rule-note" type="text" placeholder="Contoh: Hanya saat praktikum" />
+                </div>
+              </div>
+              <button type="submit" class="btn primary">Save Rule</button>
+              <span class="helper" id="rule-status" style="margin-left:6px;"></span>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: ENROLL -->
+      <section id="section-enroll" class="section">
+        <div class="grid">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Enroll New User</div>
+                <div class="card-sub">Input data identitas, kartu RFID, dan pintu default.</div>
+              </div>
+            </div>
+            <form id="enroll-form">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="enroll-name">Full Name</label>
+                  <input id="enroll-name" type="text" required />
+                </div>
+                <div class="form-group">
+                  <label for="enroll-id">ID (NIM/NIP)</label>
+                  <input id="enroll-id" type="text" required />
+                </div>
+                <div class="form-group">
+                  <label for="enroll-role">Role</label>
+                  <select id="enroll-role" required>
+                    <option value="student">Student</option>
+                    <option value="lecturer">Lecturer</option>
+                    <option value="staff">Staff</option>
+                    <option value="guest">Guest</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="enroll-door">Default Door</label>
+                  <select id="enroll-door"></select>
+                </div>
+                <div class="form-group">
+                  <label for="enroll-rfid">RFID UID</label>
+                  <input id="enroll-rfid" type="text" placeholder="Isi manual untuk demo" />
+                </div>
+                <div class="form-group">
+                  <label for="enroll-notes">Notes</label>
+                  <input id="enroll-notes" type="text" />
+                </div>
+              </div>
+              <div class="helper" style="margin-bottom:6px;">
+                Pastikan foto wajah sudah diambil di panel sebelah kanan.
+              </div>
+              <button type="submit" class="btn primary">Save Enrolment</button>
+              <span class="helper" id="enroll-status" style="margin-left:6px;"></span>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Face Capture</div>
+                <div class="card-sub">Gunakan webcam untuk mengambil foto wajah.</div>
+              </div>
+              <button class="btn ghost small" id="clearCaptureBtn">Clear</button>
+            </div>
+            <div class="camera-wrapper">
+              <video id="video" autoplay muted playsinline></video>
+              <div class="camera-controls">
+                <button class="btn secondary small" id="startCamBtn">Start Camera</button>
+                <button class="btn primary small" id="captureBtn" disabled>Capture</button>
+              </div>
+              <div class="helper" id="camera-status">Kamera belum aktif.</div>
+              <div id="captured-face-wrapper" style="display:none;">
+                <div class="helper" style="margin-top:6px;">Captured image preview:</div>
+                <img id="captured-face" alt="Captured face" />
+              </div>
+              <canvas id="canvas" style="display:none;"></canvas>
+              <input type="hidden" id="face-data" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: HISTORY -->
+      <section id="section-history" class="section">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Access History</div>
+              <div class="card-sub">Contoh log akses (dummy) dengan filter sederhana.</div>
+            </div>
+          </div>
+          <div class="filter-row">
+            <div class="form-group" style="min-width:150px;">
+              <label for="hist-door">Door</label>
+              <select id="hist-door">
+                <option value="">All doors</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="hist-user">User ID / Name</label>
+              <input id="hist-user" type="text" placeholder="Cari NIM/NIP/nama" />
+            </div>
+            <div class="form-group">
+              <label for="hist-from">From</label>
+              <input id="hist-from" type="date" />
+            </div>
+            <div class="form-group">
+              <label for="hist-to">To</label>
+              <input id="hist-to" type="date" />
+            </div>
+            <button class="btn secondary small" id="hist-filter-btn">Apply</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>User</th>
+                <th>Door</th>
+                <th>RFID</th>
+                <th>Result</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // ---------- Dummy data ----------
+    const doors = [
+      { id: "DL-001", name: "Lab Mikro I", room: "Gedung A Lt.2" },
+      { id: "DL-002", name: "Lab IoT", room: "Gedung A Lt.3" },
+      { id: "DL-003", name: "Ruang Server", room: "Gedung B Lt.1" }
+    ];
+
+    let accessRules = [
+      {
+        name: "Budi",
+        userId: "231xxxxx",
+        doorId: "DL-001",
+        doorName: "Lab Mikro I",
+        days: "Weekdays (Mon–Fri)",
+        time: "08:00–12:00",
+        note: "Praktikum pagi"
+      },
+      {
+        name: "Sinta",
+        userId: "231yyyy",
+        doorId: "DL-002",
+        doorName: "Lab IoT",
+        days: "Everyday",
+        time: "09:00–17:00",
+        note: "Asisten lab"
+      }
+    ];
+
+    const historyData = [
+      {
+        time: "2025-12-01 09:05",
+        user: "Budi (231xxxxx)",
+        doorId: "DL-001",
+        doorName: "Lab Mikro I",
+        rfid: "7A:3B:C1:99",
+        result: "GRANTED"
+      },
+      {
+        time: "2025-12-01 09:12",
+        user: "Sinta (231yyyy)",
+        doorId: "DL-002",
+        doorName: "Lab IoT",
+        rfid: "11:22:33:44",
+        result: "DENIED_FACE"
+      },
+      {
+        time: "2025-12-01 09:30",
+        user: "Admin (1988xxx)",
+        doorId: "DL-003",
+        doorName: "Ruang Server",
+        rfid: "AA:BB:CC:DD",
+        result: "GRANTED"
+      }
+    ];
+
+    // ---------- Navigation ----------
+    const navButtons = document.querySelectorAll(".nav-btn");
+    const sections = {
+      rules: document.getElementById("section-rules"),
+      enroll: document.getElementById("section-enroll"),
+      history: document.getElementById("section-history")
+    };
+    const titleEl = document.getElementById("page-title");
+    const subtitleEl = document.getElementById("page-subtitle");
+
+    const titles = {
+      rules: {
+        title: "Door Access Rules",
+        subtitle: "Atur siapa boleh membuka pintu apa, dan pada jam berapa."
+      },
+      enroll: {
+        title: "User Enrollment",
+        subtitle: "Registrasi identitas, kartu RFID, dan template wajah."
+      },
+      history: {
+        title: "Access History",
+        subtitle: "Contoh histori akses untuk kebutuhan monitoring."
+      }
+    };
+
+    navButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        navButtons.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.section;
+        Object.keys(sections).forEach(key => {
+          sections[key].classList.toggle("active", key === target);
+        });
+        titleEl.textContent = titles[target].title;
+        subtitleEl.textContent = titles[target].subtitle;
+      });
+    });
+
+    // ---------- Door dropdowns ----------
+    const ruleDoorSel = document.getElementById("rule-door");
+    const enrollDoorSel = document.getElementById("enroll-door");
+    const histDoorSel = document.getElementById("hist-door");
+
+    function fillDoorSelects() {
+      [ruleDoorSel, enrollDoorSel].forEach(sel => {
+        sel.innerHTML = "";
+        doors.forEach(d => {
+          const opt = document.createElement("option");
+          opt.value = d.id;
+          opt.textContent = `${d.name} (${d.id})`;
+          sel.appendChild(opt);
+        });
+      });
+      histDoorSel.innerHTML = '<option value="">All doors</option>';
+      doors.forEach(d => {
+        const opt = document.createElement("option");
+        opt.value = d.id;
+        opt.textContent = `${d.name} (${d.id})`;
+        histDoorSel.appendChild(opt);
+      });
+    }
+
+    // ---------- Access rules table ----------
+    const rulesTableBody = document.getElementById("rules-table-body");
+    const ruleForm = document.getElementById("rule-form");
+    const ruleStatus = document.getElementById("rule-status");
+    const clearRulesBtn = document.getElementById("clearRulesBtn");
+
+    function renderRules() {
+      rulesTableBody.innerHTML = "";
+      if (accessRules.length === 0) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = '<td colspan="7" class="helper">Belum ada aturan akses.</td>';
+        rulesTableBody.appendChild(tr);
+        return;
+      }
+      accessRules.forEach((r, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${r.name}</td>
+          <td>${r.userId}</td>
+          <td>${r.doorName}</td>
+          <td>${r.days}</td>
+          <td>${r.time}</td>
+          <td>${r.note || "-"}</td>
+          <td><button class="btn ghost small" data-idx="${idx}">Delete</button></td>
+        `;
+        rulesTableBody.appendChild(tr);
+      });
+    }
+
+    rulesTableBody.addEventListener("click", e => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      const idx = parseInt(btn.dataset.idx, 10);
+      accessRules.splice(idx, 1);
+      renderRules();
+    });
+
+    ruleForm.addEventListener("submit", e => {
+      e.preventDefault();
+      const name = document.getElementById("rule-name").value.trim();
+      const userId = document.getElementById("rule-userid").value.trim();
+      const doorId = ruleDoorSel.value;
+      const door = doors.find(d => d.id === doorId);
+      const daysSel = document.getElementById("rule-days").value;
+      const daysCustom = document.getElementById("rule-days-custom").value.trim();
+      const start = document.getElementById("rule-start").value || "00:00";
+      const end = document.getElementById("rule-end").value || "23:59";
+      const note = document.getElementById("rule-note").value.trim();
+
+      const days = daysSel === "Custom" && daysCustom ? daysCustom : daysSel;
+
+      accessRules.push({
+        name,
+        userId,
+        doorId,
+        doorName: door ? door.name : doorId,
+        days,
+        time: `${start}–${end}`,
+        note
+      });
+
+      renderRules();
+      ruleStatus.textContent = "Rule added (demo only).";
+      setTimeout(() => (ruleStatus.textContent = ""), 2500);
+      ruleForm.reset();
+    });
+
+    clearRulesBtn.addEventListener("click", () => {
+      if (!confirm("Hapus semua aturan akses (dummy)?")) return;
+      accessRules = [];
+      renderRules();
+    });
+
+    // ---------- Enrolment form ----------
+    const enrollForm = document.getElementById("enroll-form");
+    const enrollStatus = document.getElementById("enroll-status");
+
+    enrollForm.addEventListener("submit", e => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById("enroll-name").value.trim(),
+        userId: document.getElementById("enroll-id").value.trim(),
+        role: document.getElementById("enroll-role").value,
+        door: enrollDoorSel.value,
+        rfid: document.getElementById("enroll-rfid").value.trim(),
+        notes: document.getElementById("enroll-notes").value.trim(),
+        faceImageBase64: document.getElementById("face-data").value
+      };
+      console.log("Enroll payload (demo):", payload);
+      if (!payload.faceImageBase64) {
+        enrollStatus.textContent = "Belum ada foto wajah.";
+        enrollStatus.style.color = "#f97316";
+        return;
+      }
+      enrollStatus.textContent = "Enrolment disimpan (demo only).";
+      enrollStatus.style.color = "#22c55e";
+      setTimeout(() => (enrollStatus.textContent = ""), 2500);
+      enrollForm.reset();
+    });
+
+    // ---------- Camera ----------
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const faceImg = document.getElementById("captured-face");
+    const faceDataInput = document.getElementById("face-data");
+    const capturedFaceWrapper = document.getElementById("captured-face-wrapper");
+    const startCamBtn = document.getElementById("startCamBtn");
+    const captureBtn = document.getElementById("captureBtn");
+    const clearCaptureBtn = document.getElementById("clearCaptureBtn");
+    const camStatus = document.getElementById("camera-status");
+    let stream = null;
+
+    async function startCamera() {
+      try {
+        camStatus.textContent = "Requesting camera access...";
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" },
+          audio: false
+        });
+        video.srcObject = stream;
+        captureBtn.disabled = false;
+        camStatus.textContent = "Camera active. Tekan Capture untuk mengambil foto.";
+      } catch (err) {
+        camStatus.textContent = "Failed to access camera: " + err.message;
+      }
+    }
+
+    function captureFrame() {
+      if (!stream) return;
+      const track = stream.getVideoTracks()[0];
+      const settings = track.getSettings();
+      const width = settings.width || 640;
+      const height = settings.height || 480;
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, width, height);
+      const dataURL = canvas.toDataURL("image/jpeg", 0.9);
+      faceImg.src = dataURL;
+      capturedFaceWrapper.style.display = "block";
+      faceDataInput.value = dataURL;
+      camStatus.textContent = "Frame captured. Siap dipakai untuk enrol.";
+    }
+
+    function clearCapture() {
+      faceImg.src = "";
+      capturedFaceWrapper.style.display = "none";
+      faceDataInput.value = "";
+      camStatus.textContent = "Capture cleared.";
+    }
+
+    startCamBtn.addEventListener("click", startCamera);
+    captureBtn.addEventListener("click", captureFrame);
+    clearCaptureBtn.addEventListener("click", clearCapture);
+
+    window.addEventListener("beforeunload", () => {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+    });
+
+    // ---------- History ----------
+    const historyTableBody = document.getElementById("history-table-body");
+    const histUser = document.getElementById("hist-user");
+    const histFrom = document.getElementById("hist-from");
+    const histTo = document.getElementById("hist-to");
+    const histFilterBtn = document.getElementById("hist-filter-btn");
+
+    function renderHistory() {
+      const doorFilter = histDoorSel.value;
+      const userFilter = histUser.value.toLowerCase();
+      const fromVal = histFrom.value;
+      const toVal = histTo.value;
+      historyTableBody.innerHTML = "";
+      historyData
+        .filter(item => {
+          if (doorFilter && item.doorId !== doorFilter) return false;
+          if (
+            userFilter &&
+            !(
+              item.user.toLowerCase().includes(userFilter) ||
+              item.rfid.toLowerCase().includes(userFilter)
+            )
+          ) return false;
+          if (fromVal && item.time < fromVal) return false;
+          if (toVal && item.time > toVal + " 23:59") return false;
+          return true;
+        })
+        .forEach(item => {
+          const tr = document.createElement("tr");
+          const ok = item.result === "GRANTED";
+          tr.innerHTML = `
+            <td>${item.time}</td>
+            <td>${item.user}</td>
+            <td>${item.doorName}</td>
+            <td>${item.rfid}</td>
+            <td><span class="status-pill ${ok ? "status-ok" : "status-denied"}">
+              ${ok ? "Granted" : "Denied (" + item.result.replace("DENIED_","") + ")"}
+            </span></td>
+          `;
+          historyTableBody.appendChild(tr);
+        });
+    }
+
+    histFilterBtn.addEventListener("click", renderHistory);
+    histUser.addEventListener("keyup", e => { if (e.key === "Enter") renderHistory(); });
+
+    // ---------- Init ----------
+    function init() {
+      fillDoorSelects();
+      renderRules();
+      renderHistory();
+    }
+    init();
+  </script>
+</body>
+</html>
